@@ -22,6 +22,7 @@
       group.hidden = ![...group.querySelectorAll('[data-work]')].some(work => !work.hidden);
     });
     document.querySelector('.no-results').hidden = shown > 0;
+    scheduleScroll();
     count.textContent = `${shown} of ${works.length} works`;
   }
   filterButtons.forEach(button => button.addEventListener('click', () => {
@@ -30,7 +31,6 @@
     filterWorks();
   }));
   search.addEventListener('input', filterWorks);
-  filterWorks();
 
   const steps = JSON.parse(document.querySelector('#process-data').textContent);
   const stepButtons = [...document.querySelectorAll('[data-step]')];
@@ -67,6 +67,26 @@
     }
   }));
 
+  const preview = document.querySelector('#preview');
+  const image = preview.querySelector('img');
+  if (preview.showModal) {
+    document.querySelectorAll('.work-teaser').forEach(link => link.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      image.src = link.href;
+      image.alt = link.querySelector('img').alt;
+      preview.querySelector('a').href = link.href;
+      document.querySelector('#figure-title').textContent = image.alt;
+      preview.showModal();
+    }));
+    preview.querySelector('button').addEventListener('click', () => preview.close());
+    preview.addEventListener('click', event => {
+      if (event.target !== preview) return;
+      const box = preview.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) preview.close();
+    });
+  }
+
   const navLinks = [...document.querySelectorAll('nav a')];
   const progress = document.querySelector('.reading-progress');
   let scheduled = false;
@@ -79,6 +99,7 @@
     navLinks.forEach(link => {
       if (document.querySelector(link.hash).getBoundingClientRect().top <= threshold) current = link;
     });
+    if (max > 0 && window.scrollY >= max - 2) current = navLinks.at(-1);
     navLinks.forEach(link => link === current ? link.setAttribute('aria-current', 'location') : link.removeAttribute('aria-current'));
   }
   function scheduleScroll() {
@@ -87,6 +108,7 @@
   window.addEventListener('scroll', scheduleScroll, { passive: true });
   window.addEventListener('resize', scheduleScroll);
   document.addEventListener('toggle', scheduleScroll, true);
+  filterWorks();
   updateScroll();
 
   if (!reduceMotion.matches && 'IntersectionObserver' in window) {
